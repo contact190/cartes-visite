@@ -28,6 +28,7 @@ main .carte{max-width:min(88vw,calc(100dvh - 230px),460px)}
 .apercu-carte{display:grid;justify-items:center;margin-bottom:16px}
 .apercu-carte .carte{max-width:240px}
 .vide{text-align:center;padding:30px 10px;color:var(--doux)}
+#toast{bottom:calc(84px + env(safe-area-inset-bottom))}
 </style>
 </head>
 <body>
@@ -70,7 +71,7 @@ main .carte{max-width:min(88vw,calc(100dvh - 230px),460px)}
   <form class="feuille" id="fModif" novalidate>
     <h2>Modifier mes infos</h2>
     <p class="sous">Votre carte se met à jour pour tous ceux qui l'ont déjà.</p>
-    <div class="apercu-carte" id="apModif"></div>
+    <div class="apercu-carte" id="apModif"></div><p class="doux" style="text-align:center;margin:-8px 0 14px">Touchez l'aperçu pour voir le côté QR</p>
     <div id="formModif"></div>
     <div class="barre"><button type="button" class="btn" id="annModif">Annuler</button><button class="btn pri" id="enrModif">Enregistrer</button></div>
   </form>
@@ -169,7 +170,8 @@ $('#listePros').addEventListener('click', async e => {
 
 /* Modifier mes infos */
 let brouillon = null;
-const apercu = () => $('#apModif').innerHTML = carteHTML(brouillon, '', { fixe: true, cls: 'fixe' });
+const apercu = () => { const d = $('#apModif .carte') && $('#apModif .carte').classList.contains('retournee');
+  $('#apModif').innerHTML = carteHTML(brouillon, lienScan(SLUG)); if (d) $('#apModif .carte').classList.add('retournee'); };
 $('#bModif').addEventListener('click', () => {
   brouillon = { ...carte }; apercu();
   const ancien = $('#formModif'), boite = ancien.cloneNode(false); ancien.replaceWith(boite);
@@ -187,7 +189,7 @@ $('#fModif').addEventListener('submit', async e => {
   carte = { ...carte, ...data }; dessiner(); $('#vModif').hidden = true; toast('Vos infos sont à jour ✓');
 });
 
-activerRetournement($('#scene'));
+activerRetournement($('#scene')); activerRetournement($('#apModif'));
 // Garder l'écran allumé pendant qu'on montre la carte
 try { const veille = async () => { try { await navigator.wakeLock.request('screen'); } catch (e) {} }; veille();
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') veille(); }); } catch (e) {}

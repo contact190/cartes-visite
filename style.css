@@ -57,7 +57,7 @@ h1,h2,h3{line-height:1.1;margin:0;text-wrap:balance}
 .feuille h2{font-size:21px}
 .feuille .sous{color:var(--doux);font-size:14px;margin:4px 0 14px}
 .barre{display:grid;grid-template-columns:1fr 2fr;gap:10px;margin-top:6px}
-@keyframes monte{from{transform:translateY(40px);opacity:0}}
+@keyframes monte{from{transform:translateY(40px)}}
 @media(min-width:600px){.voile{align-items:center}.feuille{border-radius:22px}}
 
 #toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--encre);color:#fff;padding:12px 18px;border-radius:12px;font-weight:600;z-index:60;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90vw;text-align:center}
