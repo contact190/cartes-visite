@@ -35,7 +35,7 @@ main .carte{max-width:min(88vw,calc(100dvh - 230px),460px)}
 <main id="scene"><p class="astuce">Chargement de votre carte…</p></main>
 <nav class="actions" id="actions" hidden>
   <button class="btn" id="bModif">Modifier mes infos</button>
-  <button class="btn" id="bPros">Mes prospects <span class="n" id="nPros">0</span></button>
+  <button class="btn" id="bPros">Mes prospects</button>
 </nav>
 
 <!-- Fiche prospect : s'ouvre toute seule à chaque scan -->
@@ -147,7 +147,7 @@ $('#fScan').addEventListener('submit', async e => {
 async function chargerProspects() {
   const { data } = await sb.rpc('mes_prospects', { p_slug: SLUG, p_cle: CLE });
   prospects = Array.isArray(data) ? data : [];
-  $('#nPros').textContent = prospects.length; listerProspects();
+  listerProspects();
 }
 const quand = t => new Date(t).toLocaleString('fr-FR', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
 function listerProspects() {
