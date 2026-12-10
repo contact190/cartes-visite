@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Carte de visite</title>
+<meta name="theme-color" content="#16181c">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<style>
+body{min-height:100dvh;background:radial-gradient(90% 55% at 50% 0%,#33373d 0%,#1d2024 55%,#121417 100%);color:#fff;display:flex;justify-content:center}
+main{width:100%;max-width:440px;padding:calc(26px + env(safe-area-inset-top)) 18px calc(30px + env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:18px}
+main .carte{max-width:340px}
+.grand{display:flex;align-items:center;justify-content:center;width:100%;min-height:56px;border-radius:16px;border:0;background:#fff;color:#14161a;font:800 17px Figtree,sans-serif;cursor:pointer}
+.ronds{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;width:100%}
+.ronds a{display:grid;justify-items:center;gap:6px;color:#fff;text-decoration:none;font-size:12.5px}
+.ronds i{width:56px;height:56px;border-radius:50%;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);display:grid;place-items:center}
+.ronds svg{width:24px;height:24px}
+.ronds a:active i{transform:scale(.92)}
+.part{width:100%;min-height:48px;border-radius:14px;background:transparent;color:#fff;border:1px solid rgba(255,255,255,.25);font:600 15px Figtree,sans-serif;cursor:pointer}
+.msg{text-align:center;margin-top:30vh}
+.msg h1{font-size:24px;margin-bottom:8px}
+.ok{font-size:14px;opacity:.75;text-align:center;margin:0}
+</style>
+</head>
+<body>
+<main id="m"><p class="ok">Chargement…</p></main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
+<script src="commun.js"></script>
+<script>
+{
+const { sb, $, esc, nomComplet, telInt, lienPublic, carteHTML, enregistrerContact, ICO } = CV;
+const P = new URLSearchParams(location.search), SLUG = P.get('s') || '', SCAN = P.get('q') === '1';
+
+(async () => {
+  if (!SLUG) { $('#m').innerHTML = '<div class="msg"><h1>Carte introuvable</h1></div>'; return; }
+  // Un scan est noté une seule fois par visite (pas à chaque rechargement)
+  let vu = false; try { vu = sessionStorage.getItem('scan-' + SLUG) === '1'; } catch (e) {}
+  const { data: c, error } = await sb.rpc(SCAN && !vu ? 'noter_scan' : 'carte_publique', { p_slug: SLUG });
+  if (error) { $('#m').innerHTML = '<div class="msg"><h1>Pas de connexion</h1><p class="ok">Rechargez la page.</p></div>'; return; }
+  if (!c) { $('#m').innerHTML = '<div class="msg"><h1>Carte introuvable</h1></div>'; return; }
+  if (c.inactif) { $('#m').innerHTML = '<div class="msg"><h1>Carte indisponible</h1><p class="ok">Cette carte n\'est plus active.</p></div>'; return; }
+  document.title = (nomComplet(c) || 'Carte') + (c.societe ? ' · ' + c.societe : '');
+
+  const wa = telInt(c.whatsapp || c.telephone), tel = telInt(c.telephone);
+  const rond = (href, ico, txt) => `<a href="${esc(href)}" target="_blank" rel="noopener"><i>${ICO[ico]}</i>${txt}</a>`;
+  const ronds = [
+    wa.length >= 9 && rond('https://wa.me/' + wa, 'wa', 'WhatsApp'),
+    tel.length >= 9 && rond('tel:+' + tel, 'tel', 'Appeler'),
+    c.email && rond('mailto:' + c.email, 'mail', 'E-mail'),
+    c.adresse ? rond('https://maps.google.com/?q=' + encodeURIComponent(c.adresse), 'lieu', 'Adresse') : c.site && rond(c.site, 'web', 'Site')
+  ].filter(Boolean).join('');
+
+  $('#m').innerHTML = carteHTML(c, '', { fixe: true, cls: 'fixe' }) +
+    `<button class="grand" id="enr">+ Enregistrer le contact</button>
+     ${ronds ? `<div class="ronds">${ronds}</div>` : ''}
+     <button class="part" id="part">Partager cette carte</button>`;
+  $('#enr').addEventListener('click', () => enregistrerContact(c));
+  $('#part').addEventListener('click', async () => {
+    const u = lienPublic(SLUG), n = nomComplet(c);
+    if (navigator.share) { try { await navigator.share({ title: n, url: u }); } catch (e) {} return; }
+    try { await navigator.clipboard.writeText(u); $('#part').textContent = 'Lien copié ✓'; }
+    catch (e) { location.href = 'https://wa.me/?text=' + encodeURIComponent(n + ' : ' + u); }
+  });
+  // Au scan : on propose tout de suite d'enregistrer le contact
+  if (SCAN && !vu) { try { sessionStorage.setItem('scan-' + SLUG, '1'); } catch (e) {} setTimeout(() => enregistrerContact(c), 600); }
+})();
+}
+</script>
+</body>
+</html>

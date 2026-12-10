@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Ma carte</title>
+<meta name="theme-color" content="#16181c">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<style>
+body{min-height:100dvh;background:radial-gradient(90% 55% at 50% 0%,#33373d 0%,#1d2024 55%,#121417 100%);color:#fff;display:flex;flex-direction:column}
+main{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:calc(20px + env(safe-area-inset-top)) 18px 12px}
+main .carte{max-width:min(88vw,calc(100dvh - 230px),460px)}
+.astuce{font-size:13px;opacity:.6;margin:0;text-align:center}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:12px 18px calc(16px + env(safe-area-inset-bottom));max-width:520px;width:100%;margin:0 auto}
+.actions .btn{background:rgba(255,255,255,.08);color:#fff;border-color:rgba(255,255,255,.16)}
+.n{display:inline-block;min-width:22px;padding:0 6px;border-radius:99px;background:#fff;color:#14161a;font-size:12px}
+.msg{max-width:360px;text-align:center;padding:24px}
+.msg h1{font-size:24px;margin-bottom:8px}
+.prospect{border:1px solid var(--trait);border-radius:14px;padding:12px 14px;margin-bottom:10px;display:grid;gap:3px}
+.prospect .l1{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.prospect time{font-size:13px;color:var(--doux);white-space:nowrap}
+.prospect .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.prospect .acts .btn{min-height:40px;font-size:14px;padding:0 14px}
+.apercu-carte{display:grid;justify-items:center;margin-bottom:16px}
+.apercu-carte .carte{max-width:240px}
+.vide{text-align:center;padding:30px 10px;color:var(--doux)}
+</style>
+</head>
+<body>
+<main id="scene"><p class="astuce">Chargement de votre carte…</p></main>
+<nav class="actions" id="actions" hidden>
+  <button class="btn" id="bModif">Modifier mes infos</button>
+  <button class="btn" id="bPros">Mes prospects <span class="n" id="nPros">0</span></button>
+</nav>
+
+<!-- Fiche prospect : s'ouvre toute seule à chaque scan -->
+<div class="voile" id="vScan" hidden>
+  <div class="feuille">
+    <div id="f1">
+      <h2>Nouveau scan</h2>
+      <p class="sous" id="hScan">Notez ce prospect pendant que vous parlez.</p>
+      <form id="fScan" autocomplete="off" novalidate>
+        <label class="ch"><span class="lab">Nom et prénom</span><input name="nom" autocapitalize="words"></label>
+        <label class="ch"><span class="lab">Téléphone (WhatsApp)</span><input name="telephone" type="tel" inputmode="tel"></label>
+        <div class="deux">
+          <label class="ch"><span class="lab">Société</span><input name="societe"></label>
+          <label class="ch"><span class="lab">E-mail</span><input name="email" type="email" inputmode="email"></label>
+        </div>
+        <label class="ch"><span class="lab">Besoin</span><input name="besoin"></label>
+        <label class="ch"><span class="lab">Note</span><textarea name="note" rows="2"></textarea></label>
+        <p class="doux" id="eScan" style="color:var(--rouge);margin:0 0 8px" hidden></p>
+        <div class="barre"><button type="button" class="btn" id="plusTard">Plus tard</button><button class="btn pri">Enregistrer</button></div>
+      </form>
+    </div>
+    <div id="f2" hidden>
+      <h2 id="okScan">Prospect enregistré ✓</h2>
+      <p class="sous">Il est dans « Mes prospects ».</p>
+      <a class="btn wa large" id="waScan" href="#" target="_blank" rel="noopener">Lui envoyer ma carte sur WhatsApp</a>
+      <button type="button" class="btn large" id="retour" style="margin-top:10px">Retour à la carte</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modifier mes infos -->
+<div class="voile" id="vModif" hidden>
+  <form class="feuille" id="fModif" novalidate>
+    <h2>Modifier mes infos</h2>
+    <p class="sous">Votre carte se met à jour pour tous ceux qui l'ont déjà.</p>
+    <div class="apercu-carte" id="apModif"></div>
+    <div id="formModif"></div>
+    <div class="barre"><button type="button" class="btn" id="annModif">Annuler</button><button class="btn pri" id="enrModif">Enregistrer</button></div>
+  </form>
+</div>
+
+<!-- Mes prospects -->
+<div class="voile" id="vPros" hidden>
+  <div class="feuille">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px"><h2>Mes prospects</h2><button class="btn" id="fermPros">Fermer</button></div>
+    <div id="listePros"></div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
+<script src="commun.js"></script>
+<script>
+{
+const { sb, $, esc, nomComplet, telInt, lienPublic, lienScan, carteHTML, activerRetournement, formulaireCarte, toast } = CV;
+const P = new URLSearchParams(location.search), SLUG = P.get('s') || '', CLE = P.get('k') || '';
+let carte = null, dernier = 0, prospects = [];
+
+const message = (t, s) => { $('#scene').innerHTML = `<div class="msg"><h1>${esc(t)}</h1><p class="doux" style="color:#c9ccd2">${esc(s)}</p></div>`; $('#actions').hidden = true; };
+const dessiner = () => {
+  const deja = $('#scene .carte') && $('#scene .carte').classList.contains('retournee');
+  $('#scene').innerHTML = carteHTML(carte, lienScan(SLUG)) + '<p class="astuce">Touchez la carte pour la retourner, puis faites scanner le QR</p>';
+  if (deja) $('#scene .carte').classList.add('retournee');
+  document.title = nomComplet(carte) || 'Ma carte';
+};
+
+async function charger() {
+  if (!SLUG || !CLE) return message('Lien incomplet', 'Ouvrez le lien exact qui vous a été envoyé.');
+  const { data, error } = await sb.rpc('ma_carte', { p_slug: SLUG, p_cle: CLE });
+  if (error) return message('Pas de connexion', 'Vérifiez internet puis rechargez la page.');
+  if (!data) return message('Lien non valide', 'Ce lien ne correspond à aucune carte. Demandez un nouveau lien.');
+  if (data.inactif) return message('Carte désactivée', 'Votre carte est en pause. Contactez la personne qui l\'a créée.');
+  carte = data; dernier = data.dernier || 0;
+  dessiner(); $('#actions').hidden = false;
+  chargerProspects();
+  setInterval(guetter, 3000);
+}
+
+/* Détection du scan : on demande toutes les 3 s s'il y a un nouveau scan */
+async function guetter() {
+  if (document.hidden || !$('#vScan').hidden || !$('#vModif').hidden) return;
+  const { data } = await sb.rpc('dernier_scan', { p_slug: SLUG, p_cle: CLE, p_apres: dernier });
+  if (data && data.id) { dernier = data.id; ouvrirScan(data.heure); }
+}
+function ouvrirScan(h) {
+  $('#fScan').reset(); $('#eScan').hidden = true; $('#f1').hidden = false; $('#f2').hidden = true;
+  $('#hScan').textContent = (h ? 'Scan de ' + h + ' · ' : '') + 'notez ce prospect pendant que vous parlez.';
+  $('#vPros').hidden = true; $('#vScan').hidden = false;
+  const k = $('#scene .carte'); if (k) k.classList.remove('retournee');
+  try { navigator.vibrate && navigator.vibrate(120); } catch (e) {}
+}
+$('#plusTard').addEventListener('click', () => $('#vScan').hidden = true);
+$('#retour').addEventListener('click', () => $('#vScan').hidden = true);
+$('#fScan').addEventListener('submit', async e => {
+  e.preventDefault();
+  const d = Object.fromEntries(new FormData(e.target)); Object.keys(d).forEach(k => d[k] = d[k].trim());
+  if (!d.nom && !d.telephone) { $('#eScan').textContent = 'Indiquez au moins le nom ou le téléphone.'; $('#eScan').hidden = false; return; }
+  const { data, error } = await sb.rpc('ajouter_prospect', { p_slug: SLUG, p_cle: CLE, d });
+  if (error || !data) { $('#eScan').textContent = 'Pas de connexion. Réessayez.'; $('#eScan').hidden = false; return; }
+  $('#okScan').textContent = (d.nom || 'Prospect') + ' est enregistré ✓';
+  const t = telInt(d.telephone);
+  const texte = `Bonjour ${d.nom || ''}, ravi de vous avoir rencontré. Voici ma carte : ${lienPublic(SLUG)}`;
+  $('#waScan').hidden = t.length < 9; $('#waScan').href = `https://wa.me/${t}?text=${encodeURIComponent(texte)}`;
+  $('#f1').hidden = true; $('#f2').hidden = false;
+  chargerProspects();
+});
+
+/* Mes prospects */
+async function chargerProspects() {
+  const { data } = await sb.rpc('mes_prospects', { p_slug: SLUG, p_cle: CLE });
+  prospects = Array.isArray(data) ? data : [];
+  $('#nPros').textContent = prospects.length; listerProspects();
+}
+const quand = t => new Date(t).toLocaleString('fr-FR', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+function listerProspects() {
+  if (!prospects.length) { $('#listePros').innerHTML = '<p class="vide">Aucun prospect pour l\'instant. Ils s\'ajoutent après chaque scan.</p>'; return; }
+  $('#listePros').innerHTML = prospects.map(p => { const t = telInt(p.telephone); return `<article class="prospect">
+    <div class="l1"><b>${esc(p.nom || 'Sans nom')}</b><time>${esc(quand(p.le))}</time></div>
+    ${p.societe ? `<div>${esc(p.societe)}</div>` : ''}${p.telephone ? `<div>${esc(p.telephone)}</div>` : ''}
+    ${p.email ? `<div style="overflow-wrap:anywhere">${esc(p.email)}</div>` : ''}
+    ${p.besoin ? `<div><b style="font-size:14px">Besoin :</b> ${esc(p.besoin)}</div>` : ''}${p.note ? `<div class="doux">${esc(p.note)}</div>` : ''}
+    <div class="acts">${t.length >= 9 ? `<a class="btn wa" href="https://wa.me/${esc(t)}" target="_blank" rel="noopener">WhatsApp</a><a class="btn" href="tel:+${esc(t)}">Appeler</a>` : ''}<button class="btn" data-sup="${p.id}">Supprimer</button></div></article>`; }).join('');
+}
+$('#bPros').addEventListener('click', () => { listerProspects(); $('#vPros').hidden = false; chargerProspects(); });
+$('#fermPros').addEventListener('click', () => $('#vPros').hidden = true);
+$('#listePros').addEventListener('click', async e => {
+  const b = e.target.closest('[data-sup]'); if (!b) return;
+  if (b.dataset.arm !== '1') { b.dataset.arm = '1'; b.textContent = 'Confirmer ?'; return; }
+  await sb.rpc('supprimer_prospect', { p_slug: SLUG, p_cle: CLE, p_id: +b.dataset.sup });
+  toast('Prospect supprimé'); chargerProspects();
+});
+
+/* Modifier mes infos */
+let brouillon = null;
+const apercu = () => $('#apModif').innerHTML = carteHTML(brouillon, '', { fixe: true, cls: 'fixe' });
+$('#bModif').addEventListener('click', () => {
+  brouillon = { ...carte }; apercu();
+  const ancien = $('#formModif'), boite = ancien.cloneNode(false); ancien.replaceWith(boite);
+  formulaireCarte(boite, brouillon, apercu);
+  $('#vModif').hidden = false;
+});
+$('#annModif').addEventListener('click', () => $('#vModif').hidden = true);
+$('#fModif').addEventListener('submit', async e => {
+  e.preventDefault(); $('#enrModif').disabled = true;
+  const champs = ['prenom', 'nom', 'poste', 'societe', 'telephone', 'whatsapp', 'email', 'site', 'adresse', 'couleur', 'inverse', 'logo'];
+  const d = Object.fromEntries(champs.map(k => [k, typeof brouillon[k] === 'string' ? brouillon[k].trim() : brouillon[k]]));
+  const { data, error } = await sb.rpc('modifier_ma_carte', { p_slug: SLUG, p_cle: CLE, d });
+  $('#enrModif').disabled = false;
+  if (error || !data) { toast('Enregistrement impossible. Réessayez.'); return; }
+  carte = { ...carte, ...data }; dessiner(); $('#vModif').hidden = true; toast('Vos infos sont à jour ✓');
+});
+
+activerRetournement($('#scene'));
+// Garder l'écran allumé pendant qu'on montre la carte
+try { const veille = async () => { try { await navigator.wakeLock.request('screen'); } catch (e) {} }; veille();
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') veille(); }); } catch (e) {}
+charger();
+}
+</script>
+</body>
+</html>

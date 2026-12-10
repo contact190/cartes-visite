@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Cartes de visite · Admin</title>
+<meta name="theme-color" content="#f3f4f6">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<style>
+.tete{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:calc(16px + env(safe-area-inset-top)) max(4vw,16px) 8px;max-width:1100px;margin:0 auto}
+.tete h1{font-size:22px;font-weight:800}
+.vue{padding:6px max(4vw,16px) calc(30px + env(safe-area-inset-bottom));max-width:1100px;margin:0 auto}
+.connexion{max-width:400px;margin:8vh auto 0;background:var(--panneau);border:1px solid var(--trait);border-radius:20px;padding:22px}
+.connexion h2{font-size:22px;margin-bottom:6px}
+.outils{display:grid;gap:10px;margin-bottom:14px}
+.recherche{width:100%;min-height:46px;padding:10px 12px;border-radius:11px;border:1px solid var(--trait);background:var(--panneau);font:16px Figtree,sans-serif}
+.stats{display:flex;gap:16px;font-size:14px;color:var(--doux);margin:-4px 0 12px}
+.stats b{color:var(--encre)}
+.client{background:var(--panneau);border:1px solid var(--trait);border-radius:16px;padding:14px;margin-bottom:10px;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 12px;align-items:center}
+.client.off{opacity:.62}
+.pastille{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;font-weight:800;color:#fff;grid-row:span 2;overflow:hidden}
+.pastille img{width:100%;height:100%;object-fit:contain;background:#fff}
+.client b{font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.client .sous{font-size:13px;color:var(--doux);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;grid-column:2}
+.interr{grid-row:span 2;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;color:var(--doux);cursor:pointer}
+.interr input{appearance:none;width:46px;height:28px;border-radius:99px;background:#cfd3da;position:relative;cursor:pointer;margin:0;transition:background .2s}
+.interr input::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .2s}
+.interr input:checked{background:var(--vert)}
+.interr input:checked::after{transform:translateX(18px)}
+.client .acts{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.client .acts .btn{min-height:40px;font-size:14px;padding:0 13px}
+@media(min-width:900px){#liste{display:grid;grid-template-columns:1fr 1fr;gap:10px}#liste .client{margin:0}}
+.vide{text-align:center;padding:40px 16px;border:1px dashed var(--trait);border-radius:16px;color:var(--doux)}
+.editeur{display:grid;gap:18px}
+.editeur .apercu{display:grid;justify-items:center;gap:8px}
+.editeur .formu{background:var(--panneau);border:1px solid var(--trait);border-radius:18px;padding:18px}
+.editeur .formu h2{font-size:19px;margin-bottom:14px}
+.slug{display:flex;align-items:center;border:1px solid var(--trait);border-radius:11px;background:#f7f8fa;overflow:hidden}
+.slug span{padding:0 0 0 12px;color:var(--doux);font-size:14px;white-space:nowrap}
+.slug input{border:0!important;background:transparent!important;padding-left:2px!important}
+.piedEd{display:grid;grid-template-columns:1fr 2fr;gap:10px;position:sticky;bottom:0;padding:12px 0 calc(8px + env(safe-area-inset-bottom));background:var(--fond)}
+@media(min-width:900px){.editeur{grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);align-items:start}.editeur .apercu{position:sticky;top:16px;order:2}.editeur .formu{order:1}}
+</style>
+</head>
+<body>
+<header class="tete"><h1>Cartes de visite</h1><button class="btn" id="sortir" hidden>Se déconnecter</button></header>
+
+<!-- Connexion -->
+<section class="vue" id="vConn" hidden>
+  <form class="connexion" id="fConn" novalidate>
+    <h2 id="tConn">Connexion admin</h2>
+    <p class="doux" id="sConn" style="margin:0 0 16px">Votre espace pour créer et gérer les cartes de vos clients.</p>
+    <label class="ch"><span class="lab">E-mail</span><input id="cMail" type="email" inputmode="email" autocomplete="username" required></label>
+    <label class="ch"><span class="lab">Mot de passe</span><input id="cMdp" type="password" autocomplete="current-password" required minlength="8"></label>
+    <p class="doux" id="eConn" style="color:var(--rouge);margin:0 0 10px" hidden></p>
+    <button class="btn pri large" id="bConn">Se connecter</button>
+    <button type="button" class="btn large" id="bCreer" style="margin-top:10px;border:0;background:none;text-decoration:underline">Première fois ? Créer le compte admin</button>
+  </form>
+</section>
+
+<!-- Liste des clients -->
+<section class="vue" id="vListe" hidden>
+  <div class="outils">
+    <button class="btn pri large" id="nouveau">+ Nouvelle carte client</button>
+    <input class="recherche" id="q" type="search" placeholder="Rechercher un client…">
+  </div>
+  <div class="stats" id="stats"></div>
+  <div id="liste"></div>
+</section>
+
+<!-- Éditeur de carte -->
+<section class="vue" id="vEd" hidden>
+  <div class="editeur">
+    <div class="apercu"><div id="apEd" style="width:100%;display:grid;justify-items:center"></div><p class="doux" style="margin:0">Touchez la carte pour voir le QR</p></div>
+    <form class="formu" id="fEd" novalidate>
+      <h2 id="tEd">Nouvelle carte</h2>
+      <div id="formEd"></div>
+      <label class="ch" id="chSlug"><span class="lab">Adresse de la carte</span>
+        <div class="slug"><span>…/c.html?s=</span><input id="slug" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="prenom-nom"></div>
+        <span class="doux">Lettres minuscules, chiffres et tirets. Ne change plus après la création.</span></label>
+      <p class="doux" id="eEd" style="color:var(--rouge);margin:0 0 8px" hidden></p>
+      <div class="piedEd"><button type="button" class="btn" id="annEd">Annuler</button><button class="btn pri" id="enrEd">Enregistrer</button></div>
+    </form>
+  </div>
+</section>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
+<script src="commun.js"></script>
+<script>
+{
+const { sb, $, esc, nomComplet, telInt, lienPublic, lienScan, lienClient, carteHTML, activerRetournement, formulaireCarte, toast, copier } = CV;
+let cartes = [], edition = null, slugTouche = false, modeCreation = false;
+
+const montrer = v => ['vConn', 'vListe', 'vEd'].forEach(x => $('#' + x).hidden = x !== v);
+const erreur = (el, m) => { el.textContent = m; el.hidden = !m; };
+
+/* ---------- Connexion ---------- */
+async function demarrer() {
+  const { data: { session } } = await sb.auth.getSession();
+  if (!session) { montrer('vConn'); $('#sortir').hidden = true; return; }
+  const { data: admin } = await sb.rpc('devenir_admin');
+  if (!admin) { montrer('vConn'); erreur($('#eConn'), 'Ce compte n\'est pas administrateur.'); await sb.auth.signOut(); return; }
+  $('#sortir').hidden = false; montrer('vListe'); charger();
+}
+$('#bCreer').addEventListener('click', () => {
+  modeCreation = !modeCreation;
+  $('#tConn').textContent = modeCreation ? 'Créer le compte admin' : 'Connexion admin';
+  $('#bConn').textContent = modeCreation ? 'Créer mon compte' : 'Se connecter';
+  $('#bCreer').textContent = modeCreation ? 'J\'ai déjà un compte' : 'Première fois ? Créer le compte admin';
+  $('#cMdp').autocomplete = modeCreation ? 'new-password' : 'current-password';
+  erreur($('#eConn'), '');
+});
+$('#fConn').addEventListener('submit', async e => {
+  e.preventDefault(); erreur($('#eConn'), '');
+  const email = $('#cMail').value.trim(), password = $('#cMdp').value;
+  if (!email || password.length < 8) return erreur($('#eConn'), 'E-mail et mot de passe (8 caractères minimum).');
+  $('#bConn').disabled = true;
+  const r = modeCreation ? await sb.auth.signUp({ email, password, options: { emailRedirectTo: CV.CONFIG.site } })
+                         : await sb.auth.signInWithPassword({ email, password });
+  $('#bConn').disabled = false;
+  if (r.error) return erreur($('#eConn'), r.error.message.includes('Invalid login') ? 'E-mail ou mot de passe incorrect.' : r.error.message);
+  if (modeCreation && !r.data.session) return erreur($('#eConn'), 'Compte créé. Ouvrez l\'e-mail de confirmation reçu, puis revenez vous connecter.');
+  demarrer();
+});
+$('#sortir').addEventListener('click', async () => { await sb.auth.signOut(); location.reload(); });
+
+/* ---------- Liste ---------- */
+async function charger() {
+  const { data, error } = await sb.from('cartes').select('*').order('cree_le', { ascending: false });
+  if (error) { toast('Chargement impossible : ' + error.message); return; }
+  cartes = data || []; lister();
+}
+function lister() {
+  const q = $('#q').value.toLowerCase().trim();
+  const l = cartes.filter(c => !q || [c.prenom, c.nom, c.societe, c.poste, c.telephone, c.slug].join(' ').toLowerCase().includes(q));
+  const actives = cartes.filter(c => c.actif).length;
+  $('#stats').innerHTML = cartes.length ? `<span><b>${cartes.length}</b> cartes</span><span><b>${actives}</b> actives</span><span><b>${cartes.length - actives}</b> en pause</span>` : '';
+  if (!cartes.length) { $('#liste').innerHTML = '<div class="vide"><b>Aucune carte pour l\'instant</b><br>Touchez « Nouvelle carte client » pour créer la première.</div>'; return; }
+  if (!l.length) { $('#liste').innerHTML = `<p class="doux">Aucun résultat pour « ${esc(q)} ».</p>`; return; }
+  $('#liste').innerHTML = l.map(c => `<article class="client${c.actif ? '' : ' off'}" data-id="${esc(c.id)}">
+    <div class="pastille" style="background:${esc(c.couleur)}">${c.logo ? `<img src="${esc(c.logo)}" alt="">` : esc((c.prenom || c.societe || '?')[0] || '?').toUpperCase()}</div>
+    <b>${esc(nomComplet(c) || 'Sans nom')}</b>
+    <label class="interr"><input type="checkbox" data-actif ${c.actif ? 'checked' : ''} aria-label="Carte active">${c.actif ? 'Active' : 'En pause'}</label>
+    <span class="sous">${esc([c.poste, c.societe].filter(Boolean).join(' · ') || c.slug)}</span>
+    <div class="acts">
+      <button class="btn wa" data-envoyer>Envoyer son lien</button>
+      <button class="btn" data-copier>Copier le lien</button>
+      <a class="btn" href="${esc(lienPublic(c.slug))}" target="_blank" rel="noopener">Voir</a>
+      <button class="btn" data-modifier>Modifier</button>
+      <button class="btn" data-supprimer>Supprimer</button>
+    </div></article>`).join('');
+}
+$('#q').addEventListener('input', lister);
+$('#liste').addEventListener('click', async e => {
+  const art = e.target.closest('.client'); if (!art) return;
+  const c = cartes.find(x => x.id === art.dataset.id); if (!c) return;
+  const lien = lienClient(c.slug, c.cle);
+  if (e.target.closest('[data-copier]')) copier(lien, 'Lien du client copié');
+  if (e.target.closest('[data-envoyer]')) {
+    const t = telInt(c.whatsapp || c.telephone);
+    const txt = `Bonjour ${c.prenom || ''}, voici votre carte de visite digitale. Ouvrez ce lien sur votre téléphone et gardez-le (ajoutez-le à l'écran d'accueil) : ${lien}\nVous pouvez y modifier vos infos à tout moment.`;
+    window.open(`https://wa.me/${t.length >= 9 ? t : ''}?text=${encodeURIComponent(txt)}`, '_blank');
+  }
+  if (e.target.closest('[data-modifier]')) ouvrirEditeur(c);
+  const sup = e.target.closest('[data-supprimer]');
+  if (sup) {
+    if (sup.dataset.arm !== '1') { sup.dataset.arm = '1'; sup.textContent = 'Confirmer la suppression ?'; return; }
+    const { error } = await sb.from('cartes').delete().eq('id', c.id);
+    if (error) return toast('Suppression impossible : ' + error.message);
+    toast('Carte supprimée'); charger();
+  }
+});
+$('#liste').addEventListener('change', async e => {
+  if (!e.target.matches('[data-actif]')) return;
+  const art = e.target.closest('.client'), c = cartes.find(x => x.id === art.dataset.id), v = e.target.checked;
+  const { error } = await sb.from('cartes').update({ actif: v }).eq('id', c.id);
+  if (error) { e.target.checked = !v; return toast('Modification impossible'); }
+  c.actif = v; lister(); toast(v ? 'Carte activée' : 'Carte mise en pause');
+});
+
+/* ---------- Éditeur ---------- */
+const versSlug = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40);
+const apercu = () => {
+  const deja = $('#apEd .carte') && $('#apEd .carte').classList.contains('retournee');
+  $('#apEd').innerHTML = carteHTML(edition, lienScan(edition.slug || $('#slug').value || 'exemple'));
+  if (deja) $('#apEd .carte').classList.add('retournee');
+};
+function ouvrirEditeur(c) {
+  edition = c ? { ...c } : { prenom: '', nom: '', poste: '', societe: '', telephone: '', whatsapp: '', email: '', site: '', adresse: '', couleur: '#3f4441', inverse: false, logo: '' };
+  $('#tEd').textContent = c ? 'Modifier la carte' : 'Nouvelle carte';
+  $('#slug').value = c ? c.slug : ''; $('#slug').disabled = !!c; slugTouche = !!c;
+  erreur($('#eEd'), '');
+  const ancien = $('#formEd'), boite = ancien.cloneNode(false); ancien.replaceWith(boite);
+  formulaireCarte(boite, edition, () => {
+    if (!slugTouche) $('#slug').value = versSlug(nomComplet(edition));
+    apercu();
+  });
+  apercu(); montrer('vEd'); window.scrollTo(0, 0);
+}
+$('#nouveau').addEventListener('click', () => ouvrirEditeur(null));
+$('#slug').addEventListener('input', () => { slugTouche = true; });
+$('#annEd').addEventListener('click', () => montrer('vListe'));
+$('#fEd').addEventListener('submit', async e => {
+  e.preventDefault(); erreur($('#eEd'), '');
+  if (!nomComplet(edition) && !edition.societe) return erreur($('#eEd'), 'Indiquez au moins un nom ou une entreprise.');
+  const champs = ['prenom', 'nom', 'poste', 'societe', 'telephone', 'whatsapp', 'email', 'site', 'adresse', 'couleur', 'inverse', 'logo'];
+  const d = Object.fromEntries(champs.map(k => [k, typeof edition[k] === 'string' ? edition[k].trim() : edition[k]]));
+  $('#enrEd').disabled = true;
+  let r;
+  if (edition.id) r = await sb.from('cartes').update({ ...d, modifie_le: new Date().toISOString() }).eq('id', edition.id).select().single();
+  else {
+    const slug = versSlug($('#slug').value || nomComplet(edition) || edition.societe);
+    if (slug.length < 2) { $('#enrEd').disabled = false; return erreur($('#eEd'), 'Choisissez une adresse de carte (2 caractères minimum).'); }
+    r = await sb.from('cartes').insert({ ...d, slug }).select().single();
+  }
+  $('#enrEd').disabled = false;
+  if (r.error) return erreur($('#eEd'), r.error.code === '23505' ? 'Cette adresse de carte existe déjà, changez-la.' : 'Enregistrement impossible : ' + r.error.message);
+  toast(edition.id ? 'Carte mise à jour ✓' : 'Carte créée ✓ Envoyez son lien au client');
+  montrer('vListe'); charger();
+});
+
+activerRetournement($('#apEd'));
+demarrer();
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,65 @@
+/* Cartes de visite QR : styles communs, mobile first */
+:root{color-scheme:light;--fond:#f3f4f6;--panneau:#fff;--encre:#14161a;--doux:#5b616d;--trait:#e1e4e9;--vert:#1fa855;--rouge:#c62828}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--fond);color:var(--encre);font:16px/1.5 Figtree,system-ui,-apple-system,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+h1,h2,h3{line-height:1.1;margin:0;text-wrap:balance}
+[hidden]{display:none!important}
+.btn{min-height:46px;padding:0 18px;border-radius:12px;border:1px solid var(--trait);background:var(--panneau);color:var(--encre);font:600 15px Figtree,sans-serif;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;white-space:nowrap}
+.btn.pri{background:var(--encre);color:#fff;border-color:var(--encre)}
+.btn.wa{background:var(--vert);color:#fff;border-color:var(--vert)}
+.btn.large{width:100%}
+.btn:disabled{opacity:.5}
+.btn:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible,.carte:focus-visible{outline:3px solid #4c8dff;outline-offset:2px}
+.doux{color:var(--doux);font-size:14px}
+
+/* Formulaires */
+.ch{display:grid;gap:5px;margin-bottom:14px}
+.lab{font-size:14px;font-weight:600}
+.ch input,.ch textarea,.ch select{width:100%;min-height:46px;padding:10px 12px;border-radius:11px;border:1px solid var(--trait);background:#f7f8fa;color:var(--encre);font:16px Figtree,sans-serif}
+.ch textarea{min-height:76px;resize:vertical}
+.deux{display:grid;gap:0 12px}
+@media(min-width:560px){.deux{grid-template-columns:1fr 1fr}}
+.nuancier{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.nuancier button{width:40px;height:40px;border-radius:50%;border:3px solid var(--panneau);box-shadow:0 0 0 1px var(--trait);cursor:pointer;padding:0}
+.nuancier button[aria-pressed=true]{box-shadow:0 0 0 2px var(--encre)}
+.nuancier input[type=color]{width:44px;height:44px;border:0;padding:0;background:none;cursor:pointer}
+.bascule{display:flex;align-items:center;gap:10px;font-weight:600;font-size:15px;min-height:44px;margin-bottom:10px;cursor:pointer}
+.bascule input{width:22px;height:22px;accent-color:var(--encre)}
+.logo{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.logo .apercu{width:60px;height:60px;border-radius:12px;border:1px dashed var(--trait);display:grid;place-items:center;overflow:hidden;background:#f7f8fa;flex:none;color:var(--doux)}
+.logo .apercu img{max-width:100%;max-height:100%;object-fit:contain}
+
+/* Carte carrée qui se retourne */
+.carte{width:100%;max-width:340px;container-type:inline-size;perspective:1400px;cursor:pointer}
+.int{position:relative;aspect-ratio:1;transform-style:preserve-3d;transition:transform .9s cubic-bezier(.2,.75,.25,1.15)}
+.carte.retournee .int{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;border-radius:9cqw;overflow:hidden;backface-visibility:hidden;-webkit-backface-visibility:hidden;box-shadow:0 1px 0 rgba(255,255,255,.35) inset,0 2px 2px rgba(0,0,0,.12),0 24px 40px -22px rgba(0,0,0,.6)}
+.face::before{content:"";position:absolute;inset:0;pointer-events:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+.face::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(115deg,transparent 35%,rgba(255,255,255,.3) 48%,transparent 60%);background-size:250% 100%;background-position:120% 0;transition:background-position .9s ease}
+.carte.retournee .face::after{background-position:-20% 0}
+.infos{background:var(--lb);color:var(--lf);padding:13cqw 11cqw 11cqw;display:flex;flex-direction:column}
+.infos .haut{font-size:4.2cqw;opacity:.8;display:flex;justify-content:space-between;align-items:flex-start;gap:4cqw}
+.infos .haut img{height:9cqw;max-width:35cqw;object-fit:contain}
+.infos .qui{margin:auto 0;padding-top:6cqw}
+.nm{display:block;font-size:8.6cqw;font-weight:800;line-height:1.05;letter-spacing:-.01em}
+.infos .soc{display:block;font-size:4.4cqw;opacity:.75;margin-top:1.2cqw}
+.infos ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:2cqw 7cqw;font-size:4cqw;opacity:.85}
+.infos li{display:flex;align-items:center;gap:1.8cqw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.infos li svg{width:4.6cqw;height:4.6cqw;flex:none}
+.faceqr{transform:rotateY(180deg);background:var(--qb);display:grid;place-items:center;padding:14cqw}
+.faceqr svg{width:100%;height:auto;display:block}
+.carte.fixe{cursor:default}
+
+/* Feuille qui monte du bas (formulaires) */
+.voile{position:fixed;inset:0;z-index:40;background:rgba(10,12,16,.7);display:flex;align-items:flex-end;justify-content:center}
+.feuille{background:var(--panneau);color:var(--encre);width:100%;max-width:560px;max-height:92dvh;overflow:auto;border-radius:22px 22px 0 0;padding:20px 18px calc(18px + env(safe-area-inset-bottom));animation:monte .3s ease-out}
+.feuille h2{font-size:21px}
+.feuille .sous{color:var(--doux);font-size:14px;margin:4px 0 14px}
+.barre{display:grid;grid-template-columns:1fr 2fr;gap:10px;margin-top:6px}
+@keyframes monte{from{transform:translateY(40px);opacity:0}}
+@media(min-width:600px){.voile{align-items:center}.feuille{border-radius:22px}}
+
+#toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--encre);color:#fff;padding:12px 18px;border-radius:12px;font-weight:600;z-index:60;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90vw;text-align:center}
+#toast.on{opacity:1}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
