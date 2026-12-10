@@ -91,7 +91,8 @@ main .carte{max-width:min(88vw,calc(100dvh - 230px),460px)}
 <script>
 {
 const { sb, $, esc, nomComplet, telInt, lienPublic, lienScan, carteHTML, activerRetournement, formulaireCarte, toast } = CV;
-const P = new URLSearchParams(location.search), SLUG = P.get('s') || '', CLE = P.get('k') || '';
+const P = new URLSearchParams(location.search); let SLUG = P.get('s') || '', CLE = P.get('k') || '';
+const CODE = decodeURIComponent(location.hash.slice(1));
 let carte = null, dernier = 0, prospects = [];
 
 const message = (t, s) => { $('#scene').innerHTML = `<div class="msg"><h1>${esc(t)}</h1><p class="doux" style="color:#c9ccd2">${esc(s)}</p></div>`; $('#actions').hidden = true; };
@@ -103,6 +104,11 @@ const dessiner = () => {
 };
 
 async function charger() {
+  if (CODE && !CLE) {
+    const { data: o, error: eo } = await sb.rpc('ouvrir_code', { p_code: CODE });
+    if (eo) return message('Pas de connexion', 'Vérifiez internet puis rechargez la page.');
+    if (o) { SLUG = o.s; CLE = o.k; }
+  }
   if (!SLUG || !CLE) return message('Lien incomplet', 'Ouvrez le lien exact qui vous a été envoyé.');
   const { data, error } = await sb.rpc('ma_carte', { p_slug: SLUG, p_cle: CLE });
   if (error) return message('Pas de connexion', 'Vérifiez internet puis rechargez la page.');

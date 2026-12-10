@@ -32,7 +32,9 @@ main .carte{max-width:340px}
 <script>
 {
 const { sb, $, esc, nomComplet, telInt, lienPublic, carteHTML, enregistrerContact, ICO } = CV;
-const P = new URLSearchParams(location.search), SLUG = P.get('s') || '', SCAN = P.get('q') === '1';
+const P = new URLSearchParams(location.search), Q = P.get('q') || '';
+// c?q=slug : ouverte par le scan du QR ; c?s=slug : lien partagé (ancien format c.html?s=slug&q=1 accepté)
+const SLUG = P.get('s') || (Q !== '1' ? Q : ''), SCAN = !!Q;
 
 (async () => {
   if (!SLUG) { $('#m').innerHTML = '<div class="msg"><h1>Carte introuvable</h1></div>'; return; }

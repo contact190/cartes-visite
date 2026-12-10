@@ -78,7 +78,7 @@
       <h2 id="tEd">Nouvelle carte</h2>
       <div id="formEd"></div>
       <label class="ch" id="chSlug"><span class="lab">Adresse de la carte</span>
-        <div class="slug"><span>…/c.html?s=</span><input id="slug" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="prenom-nom"></div>
+        <div class="slug"><span>…/c?s=</span><input id="slug" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="prenom-nom"></div>
         <span class="doux">Lettres minuscules, chiffres et tirets. Ne change plus après la création.</span></label>
       <p class="doux" id="eEd" style="color:var(--rouge);margin:0 0 8px" hidden></p>
       <div class="piedEd"><button type="button" class="btn" id="annEd">Annuler</button><button class="btn pri" id="enrEd">Enregistrer</button></div>
@@ -157,7 +157,7 @@ $('#q').addEventListener('input', lister);
 $('#liste').addEventListener('click', async e => {
   const art = e.target.closest('.client'); if (!art) return;
   const c = cartes.find(x => x.id === art.dataset.id); if (!c) return;
-  const lien = lienClient(c.slug, c.cle);
+  const lien = lienClient(c.code);
   if (e.target.closest('[data-copier]')) copier(lien, 'Lien du client copié');
   if (e.target.closest('[data-envoyer]')) {
     const t = telInt(c.whatsapp || c.telephone);

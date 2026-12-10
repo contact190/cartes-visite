@@ -187,3 +187,14 @@ grant execute on function public.carte_publique(text), public.noter_scan(text), 
   public.ajouter_prospect(text, text, jsonb), public.mes_prospects(text, text),
   public.supprimer_prospect(text, text, bigint) to anon, authenticated;
 grant execute on function public.est_admin(), public.devenir_admin() to authenticated;
+
+-- Lien court du client : …/e#code (10 caractères), à la place de slug + clé
+alter table public.cartes add column if not exists code text unique default left(replace(gen_random_uuid()::text, '-', ''), 10);
+update public.cartes set code = left(replace(gen_random_uuid()::text, '-', ''), 10) where code is null;
+alter table public.cartes alter column code set not null;
+create or replace function public.ouvrir_code(p_code text) returns json
+language sql stable security definer set search_path = public as $$
+  select json_build_object('s', slug, 'k', cle) from public.cartes where code = p_code and length(p_code) >= 8
+$$;
+revoke execute on function public.ouvrir_code(text) from public;
+grant execute on function public.ouvrir_code(text) to anon, authenticated;

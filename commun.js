@@ -19,9 +19,9 @@ window.CV = (() => {
   };
   const lum = h => { const m = /^#?([0-9a-f]{6})$/i.exec(h || ''); if (!m) return 0; const n = parseInt(m[1], 16); return (0.299 * (n >> 16) + 0.587 * (n >> 8 & 255) + 0.114 * (n & 255)) / 255; };
 
-  const lienPublic = slug => CONFIG.site + 'c.html?s=' + encodeURIComponent(slug);
-  const lienScan = slug => lienPublic(slug) + '&q=1';
-  const lienClient = (slug, cle) => CONFIG.site + 'e.html?s=' + encodeURIComponent(slug) + '&k=' + encodeURIComponent(cle);
+  const lienPublic = slug => CONFIG.site + 'c?s=' + encodeURIComponent(slug);
+  const lienScan = slug => CONFIG.site + 'c?q=' + encodeURIComponent(slug);
+  const lienClient = code => CONFIG.site + 'e#' + encodeURIComponent(code);
 
   const ve = s => String(s || '').replace(/\\/g, '\\\\').replace(/\r?\n/g, '\\n').replace(/([,;])/g, '\\$1');
   function vcard(c) {
